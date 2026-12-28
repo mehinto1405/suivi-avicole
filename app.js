@@ -9,9 +9,14 @@ const ONGLETS = {
   Promoteur: ['Tableau de bord', 'Alertes', 'Rapports', 'Santé', 'Finances', 'Partage', 'Utilisateurs', 'Journal'],
   Institution: ['Synthèse', 'Rapports périodiques']
 };
+// Le gérant a deux supports : l'application sur le terrain, le site web au bureau.
+const TERRAIN = ['Rapports', 'Alertes', 'Incidents', 'Tâches'];
+const SUPPORT = { Animalier: 'Application', Gérant: 'Application et site', Vétérinaire: 'Site web', Promoteur: 'Site web', Institution: 'Site web' };
+const CODE = '1234', APPAREIL = { Animalier: 'p1', Gérant: 'p2' };
+const ferme = () => ({ etape: 'bureau', compte: '', saisie: '' });
 const dlg = $('#dlg'), bulle = $('#toast');
 let S, telechargement = null;
-const ui = { role: 'Animalier', tab: {}, lot: 'B', jours: 30, incident: null };
+const ui = { role: 'Animalier', tab: {}, lot: 'B', jours: 30, incident: null, support: 'web', essais: {}, tel: { Animalier: ferme(), Gérant: ferme() } };
 try { S = JSON.parse(localStorage.getItem(CLE)); } catch { S = null; }
 if (!S || !(S.v <= 2)) S = seed();
 if (!S.ventes) seedFinance(S);
@@ -82,7 +87,7 @@ function reviser(r, vals, qui, motif) {
 
 // --- animalier
 const POULE = `<svg class="poule" viewBox="0 0 360 150" aria-hidden="true"><path fill="#f7b916" d="M0 0h360v150H0z"/><circle cx="292" cy="44" r="26" fill="#ffe08a"/><path d="M0 112q90-26 190-8t170-10v56H0z" fill="#1f7a45"/><path d="M0 128q110-18 210-4t150-6v32H0z" fill="#17452b"/><path d="M112 124c-40-2-60-34-52-70 14 12 26 16 44 14 22-3 30-20 38-34 6-11 26-12 32 2 5 12 0 22 1 36 3 32-20 54-63 52z" fill="#a4482a"/><path d="M96 78c22-2 44 6 48 22-18 14-46 12-58-4z" fill="#7d331c"/><path d="M146 26c-2-10 8-12 10-6 2-8 12-6 11 2 8-2 9 8 4 11z" fill="#c62a22"/><path d="M174 42l16 5-15 6z" fill="#f2d27a"/><path d="M168 52c8 2 8 14 1 15-6-2-6-10-1-15z" fill="#c62a22"/><circle cx="162" cy="40" r="3.4" fill="#1d1208"/><path d="M106 122v14m-7 0h14M128 120v14m-7 0h14" stroke="#f2d27a" stroke-width="4" fill="none"/><ellipse cx="226" cy="130" rx="13" ry="10" fill="#f3dcc0"/><ellipse cx="250" cy="133" rx="13" ry="10" fill="#e6c49e"/></svg>`;
-const IC = { Accueil: 'M4 11l8-7 8 7v9H4z', Incident: 'M12 4l9 16H3zM12 10v4m0 3v0.5', Consignes: 'M6 4h12v16H6zM9 9h6M9 13h6', Historique: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4l3 2' };
+const IC = { Accueil: 'M4 11l8-7 8 7v9H4z', Incident: 'M12 4l9 16H3zM12 10v4m0 3v0.5', Consignes: 'M6 4h12v16H6zM9 9h6M9 13h6', Historique: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4l3 2', Rapports: 'M6 4h12v16H6zM9 9h6M9 13h6', Alertes: 'M6 17v-6a6 6 0 0112 0v6l2 1H4zM10 21h4', Incidents: 'M12 4l9 16H3zM12 10v4m0 3v0.5', Tâches: 'M4 12l5 5L20 6' };
 const LIRE = {
   0: 'Combien de poules sont mortes aujourd’hui ? Appuyez sur plus ou sur moins.', 1: 'Combien de plateaux d’œufs avez-vous ramassés ? Comptez aussi les œufs cassés.',
   2: 'Combien de sacs d’aliment avez-vous donnés ? Est-ce que les poules boivent comme d’habitude ?', 3: 'Avez-vous vu des poules malades ? Appuyez sur ce que vous avez vu.', 4: 'Relisez, puis appuyez sur Envoyer.'
@@ -111,8 +116,6 @@ const attentes = d => S.lots.map(l => ({ l, a: E.attente(S.consignes.filter(c =>
 const avisAttente = () => attentes(0).map(({ l, a }) => `<div class="avis r"><p><b>${l.nom} : œufs à écarter de la vente</b></p><p>Traitement ${esc(a.produit)}. Encore ${pluriel(a.reste, 'jour')}, reprise ${dLong(a.fin)}.</p></div>`).join('');
 const ANIM = {
   Accueil() {
-    const ici = S.appareils.find(p => p.id === 'p1');
-    if (!ici.actif) return `<p class="recu">Cet appareil a été révoqué</p><p>Le promoteur a bloqué ce téléphone. Les données déjà reçues restent sur le serveur. Connectez-vous depuis un autre appareil autorisé.</p>`;
     if (S.brouillon && S.brouillon.ouvert && S.brouillon.auteur === 'Animalier') return assistant();
     if (ui.envoye) { const e = ui.envoye; return `<p class="recu">${S.net ? 'Rapport envoyé.' : 'Rapport gardé dans le téléphone. Il partira tout seul au retour du réseau.'}</p><p>Rempli en ${e.duree < 60 ? pluriel(e.duree, 'seconde') : Math.floor(e.duree / 60) + ' min ' + e.duree % 60 + ' s'}.</p>${e.al.filter(utile).map(a => `<div class="avis ${coulN[a.niveau]}">${esc(a.texte)}</div>`).join('')}${e.al.some(a => a.niveau === 'critique') ? '<div class="avis r"><b>Appelez directement le vétérinaire.</b><p>N’attendez pas une réponse dans l’application. Numéro à renseigner par l’exploitation.</p></div>' : ''}${e.al.some(majeure) ? `<div class="avis"><b>En attendant le vétérinaire</b><p>Isolez les poules malades. Lavez-vous les mains et les bottes. Ne laissez entrer personne.</p></div>${S.net ? '' : b('sms', 'r', 'Prévenir par SMS', 'jaune gros')}` : ''}${b('retour', '', 'Retour à l’accueil', 'plein gros')}`; }
     const cs = S.consignes.filter(c => !c.fait && !c.pasRecue);
@@ -132,10 +135,38 @@ const ANIM = {
     return `<h3>État des envois</h3>${q.map(x => `<div class="lig"><div>${esc(x)}</div>${etq(S.syncEchec && !S.net ? 'Échec, nouvel essai prévu' : 'En attente', 'j')}</div>`).join('') || '<p>Tout est synchronisé.</p>'}${q.length ? b('sync', '', 'Synchroniser maintenant', 'gros') : ''}<h3 style="margin-top:18px">Mes rapports</h3>${rs.map(r => `<div class="lig"><div><b>${lot(r.lot).nom}, ${dLong(r.d)}</b><p class="p">${nr(r.oeufs, x => x + ' œufs')}, ${pluriel(r.morts, 'mort')}</p></div>${r.statut === 'a_corriger' && !r.attente && !r.retourPasRecu ? etq('À corriger', 'r') : r.recuJour == null || r.attente ? etq('En attente', 'j') : r.statut === 'valide' ? etq('Validé', 'v') : etq('Reçu')}</div>`).join('')}`;
   }
 };
+// --- ouverture de l'application : écran du téléphone, chargement, profil, code
+const tel = () => ui.tel[ui.role], bloque = () => !S.appareils.find(p => p.id === APPAREIL[ui.role]).actif;
+const surTel = () => ui.role === 'Animalier' || (ui.role === 'Gérant' && ui.support === 'tel');
+const dessin = (d, t = 24) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const LOGO = POULE.replace('class="poule" viewBox="0 0 360 150"', 'class="logo" viewBox="66 2 146 146"');
+const OUVERTURE = {
+  bureau: () => `<div class="bureau"><div><b class="grand">${heure()}</b><span>${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div><button class="appli" data-act="lancer" data-a="">${LOGO}Suivi avicole</button></div>`,
+  charge: () => `<div class="charge">${LOGO}<b>Suivi avicole</b><span role="status">Ouverture…</span></div>`,
+  profil: () => `<div class="corps" id="corps"><h3 class="recu">Qui êtes-vous ?</h3><p>Choisissez votre profil sur ce téléphone.</p>${S.utilisateurs.filter(u => APPAREIL[u.role]).map(u => `<button class="profil" data-act="profil" data-a="${esc(u.id)}" ${u.actif ? '' : 'disabled'}><i aria-hidden="true">${u.role[0]}</i><span><b>${esc(u.nom)}</b><small>${u.actif ? u.role : 'Compte suspendu'}</small></span></button>`).join('')}<p class="p">Vétérinaire, promoteur et institution passent par le site web.</p></div>`,
+  code() {
+    const t = tel(), u = S.utilisateurs.find(x => x.id === t.compte), essais = ui.essais[t.compte] || 0, fin = essais >= 5;
+    return `<div class="corps code" id="corps"><div>${b('profils', '', 'Changer de profil')}</div><h3 class="recu">${esc(u.nom)}</h3><p>${fin ? 'Code bloqué après 5 erreurs.' : 'Entrez votre code à 4 chiffres.'}</p><div class="points" role="status" aria-label="${pluriel(t.saisie.length, 'chiffre')} sur 4">${[0, 1, 2, 3].map(i => `<i class="${i < t.saisie.length ? 'ok' : ''}"></i>`).join('')}</div>${fin ? `<p class="avis r">Le gérant doit confirmer que c’est bien vous.</p>${b('debloque', '', 'Simuler l’accord du gérant', 'plein')}` : `${essais ? `<p class="erreur" role="alert">Code incorrect. ${pluriel(5 - essais, 'essai')} avant blocage.</p>` : ''}<p class="p">Code de démonstration : ${CODE}</p><div class="pave">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => b('chiffre', n, n)).join('')}<span></span>${b('chiffre', 0, 0)}<button data-act="efface" data-a="" aria-label="Effacer">${dessin('M9 5h12v14H9l-6-7zM12 9l5 6M17 9l-5 6')}</button></div>`}</div>`;
+  }
+};
+const REVOQUE = `<div class="corps"><p class="recu">Cet appareil a été révoqué</p><p>Le promoteur a bloqué ce téléphone. Les données déjà reçues restent sur le serveur. Connectez-vous depuis un autre appareil autorisé.</p></div>`;
+const cadre = (reseau, contenu, c = '') => `<div class="tel"><div class="ecran ${c}"><div class="etat"><span id="horloge">${heure()}</span><span>${reseau}</span></div>${contenu}</div></div>`;
+const barre = onglets => `<nav class="bar" aria-label="Application">${onglets.map(o => `<button data-act="tab" data-a="${o}" ${o === onglet() ? 'aria-current="page"' : ''}>${dessin(IC[o])}${o}</button>`).join('')}</nav>`;
+const PARCOURS = [['bureau', 'Ouvrir l’application', 'L’icône est sur l’écran du téléphone.'], ['profil', 'Choisir son profil', 'Chacun a son compte : chaque saisie garde le nom de son auteur.'], ['code', 'Entrer son code', 'Le code marche aussi sans réseau. Cinq erreurs bloquent l’accès.'], ['ouvert', 'Arriver à l’accueil', 'L’application ouvre les écrans prévus pour ce profil.']];
+function vueOuverture() {
+  const t = tel(), e = t.etape === 'charge' ? 'bureau' : t.etape, rang = PARCOURS.findIndex(x => x[0] === e), ko = bloque() && t.etape !== 'bureau' && t.etape !== 'charge';
+  return `<div class="terrain">${cadre(ui.role === 'Gérant' || S.net ? '4G' : 'Pas de réseau', ko ? REVOQUE : OUVERTURE[t.etape](), !ko && /bureau|charge/.test(t.etape) ? 'fond' : '')}<section><h2>L’ouverture de l’application</h2><p>Une seule application Android, pour l’animalier et le gérant. Touchez l’icône dans le téléphone pour commencer.</p><ol class="parcours">${PARCOURS.map(([k, h, p], i) => `<li class="${i < rang ? 'fait' : ''}" ${i === rang ? 'aria-current="step"' : ''}><b>${h}</b><p>${p}</p></li>`).join('')}</ol>${ko ? '' : b('passer', '', 'Passer l’ouverture')}<p class="p" style="margin-top:12px">Démonstration : aucun vrai compte, n’entrez pas de code personnel.</p></section></div>`;
+}
+const vueGerantTel = () => `<div class="terrain">${cadre('4G', `<div class="sync"><span>Gérant, connecté</span>${b('quitter', '', 'Quitter')}</div><div class="corps" id="corps">${onglet() === 'Rapports' ? rapportsTel() : VUES['Gérant/' + onglet()]()}</div>${barre(TERRAIN)}`)}<section><h2>Le gérant sur le terrain</h2><p>Dans l’application, il traite ce qui presse près des bâtiments. Le reste se fait mieux sur un grand écran.</p><div class="pan"><table><thead><tr><th>Application</th><th>Site web</th></tr></thead><tbody><tr><td>Valider ou retourner un rapport</td><td>Tout ce que fait l’application</td></tr><tr><td>Traiter une alerte</td><td>Lots et bâtiments</td></tr><tr><td>Suivre un incident</td><td>Stocks</td></tr><tr><td>Clore une tâche</td><td>Ventes, achats et exports</td></tr></tbody></table></div>${b('support', 'web', 'Voir le site web du gérant')}</section></div>`;
+function rapportsTel() {
+  if (S.brouillon && S.brouillon.ouvert && S.brouillon.auteur === 'Gérant') return assistant();
+  const av = vus().filter(r => r.statut === 'recu').length;
+  return `<h3 class="recu">${av ? pluriel(av, 'rapport') + ' à valider' : 'Tout est validé'}</h3>${manquants().map(l => `<div class="avis"><b>${l.nom} : rapport du jour non reçu</b><div class="act" style="margin-top:8px">${b('relance', l.id, 'Relancer')}${b('remplacer', l.id, 'Saisir à sa place')}</div></div>`).join('')}${recents(7).map(r => `<button class="ligne" data-act="voir" data-a="${esc(r.id)}"><span><b>${lot(r.lot).nom}, ${dLong(r.d)}</b><small>${nr(r.oeufs, x => x + ' œufs')}, ${pluriel(r.morts, 'mort')}</small></span>${r.statut === 'valide' ? etq('Validé', 'v') : r.statut === 'a_corriger' ? etq('Retourné', 'r') : etq('À valider', 'j')}</button>`).join('')}`;
+}
+const bandeau = () => ui.role === 'Animalier' ? '' : ui.role === 'Gérant' ? `<div class="support"><div class="choix" role="group" aria-label="Support du gérant">${[['web', 'Au bureau : site web'], ['tel', 'Sur le terrain : application']].map(([k, t]) => `<button data-act="support" data-a="${k}" aria-pressed="${ui.support === k}">${t}</button>`).join('')}</div></div>` : `<p class="support p">${ui.role === 'Institution' ? 'Site web uniquement, en lecture seule.' : 'Site web, sur téléphone ou ordinateur. Les alertes critiques arriveront aussi par SMS.'}</p>`;
 function vueAnimalier() {
-  const t = onglet(), att = enAttente();
-  const recus = alertes(vus(), 0), vet = S.consignes.filter(c => c.pasRecue).length;
-  return `<div class="terrain"><div class="tel"><div class="ecran"><div class="etat"><span id="horloge">${heure()}</span><span>${S.net ? '4G' : 'Pas de réseau'}</span></div><div class="sync ${S.net && !att ? '' : 'off'}">${att ? pluriel(att, 'élément') + ' en attente d’envoi' : S.net ? 'Tout est envoyé' : 'Hors ligne : vous pouvez continuer'}</div><div class="corps" id="corps">${ANIM[t]()}</div><nav class="bar" aria-label="Application">${ONGLETS.Animalier.map(o => `<button data-act="tab" data-a="${o}" ${o === t ? 'aria-current="page"' : ''}><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${IC[o]}"/></svg>${o}</button>`).join('')}</nav></div></div>
+  const att = enAttente(), recus = alertes(vus(), 0), vet = S.consignes.filter(c => c.pasRecue).length;
+  return `<div class="terrain">${cadre(S.net ? '4G' : 'Pas de réseau', `<div class="sync ${S.net && !att ? '' : 'off'}"><span>${att ? pluriel(att, 'élément') + ' en attente d’envoi' : S.net ? 'Tout est envoyé' : 'Hors ligne : vous pouvez continuer'}</span>${b('quitter', '', 'Quitter')}</div><div class="corps" id="corps">${ANIM[onglet()]()}</div>${barre(ONGLETS.Animalier)}`)}
   <section><h2>${S.net ? 'Ce que les autres reçoivent' : 'Les autres ne voient encore rien'}</h2><p>${S.net ? 'Remplissez un rapport dans le téléphone. Coupez le réseau en haut de page pour essayer la saisie hors ligne.' : 'Le téléphone garde tout. Rétablissez le réseau : l’envoi se fait seul, avec l’heure de saisie d’origine.'}</p>
   <div class="pan"><h3>Rapports du jour</h3>${actifs().map(l => { const r = E.trouve(vus(), l.id, 0); return `<div class="lig"><div><b>${l.nom}</b><p class="p">${r ? `Saisi à ${r.saisiA}, reçu à ${r.recuA}` : 'Le serveur ne sait pas s’il est rempli : il affiche « non reçu ».'}</p></div>${r ? etq('Reçu', 'v') : etq('Non reçu', 'j')}</div>`; }).join('')}</div>
   <div class="pan"><h3>Alertes parties aujourd'hui</h3>${recus.map(a => `<div class="lig"><div>${lot(a.lot).nom} : ${esc(a.texte)}</div>${etq(nomN[a.niveau], coulN[a.niveau])}</div>`).join('') || vide('Aucune alerte tirée des rapports du jour.')}${S.sms.map(m => `<div class="lig"><div><b>SMS ${dLong(m.d)} à ${m.heure}</b><p class="p">${esc(m.texte)}</p></div>${etq('Sans internet', 'j')}</div>`).join('')}${vet ? `<p class="p">${pluriel(vet, 'consigne')} du vétérinaire en attente du réseau.</p>` : ''}</div></section></div>`;
@@ -229,14 +260,14 @@ const VUES = {
 };
 
 // --- rendu
-const onglet = () => ui.tab[ui.role] || ONGLETS[ui.role][0];
+const onglet = () => { const o = ui.role === 'Gérant' && surTel() ? TERRAIN : ONGLETS[ui.role]; return o.includes(ui.tab[ui.role]) ? ui.tab[ui.role] : o[0]; };
 let cleVue = '';
 function rendre() {
   const act = document.activeElement, foc = act && (act.id ? '#' + act.id : act.dataset?.act ? `[data-act="${act.dataset.act}"][data-a="${CSS.escape(act.dataset.a || '')}"]` : ''), haut = $('#corps')?.scrollTop || 0;
-  const cle = ui.role + onglet() + (S.brouillon?.ouvert ? S.brouillon.etape : '') + !!ui.envoye, meme = cle === cleVue; cleVue = cle;
+  const cle = ui.role + ui.support + tel()?.etape + onglet() + (S.brouillon?.ouvert ? S.brouillon.etape : '') + !!ui.envoye, meme = cle === cleVue; cleVue = cle;
   $('#reseau').setAttribute('aria-checked', S.net); $('#reseau').textContent = S.net ? 'Réseau du site : actif' : 'Réseau du site : coupé';
-  $('#roles').innerHTML = ROLES.map(r => `<button data-act="role" data-a="${r}" ${r === ui.role ? 'aria-current="page"' : ''}>${r}</button>`).join('');
-  $('#app').innerHTML = ui.role === 'Animalier' ? vueAnimalier() : `<nav class="tabs" aria-label="${ui.role}">${ONGLETS[ui.role].map(o => `<button data-act="tab" data-a="${o}" ${o === onglet() ? 'aria-current="page"' : ''}>${o}</button>`).join('')}</nav>` + VUES[ui.role + '/' + onglet()]();
+  $('#roles').innerHTML = ROLES.map(r => `<button data-act="role" data-a="${r}" ${r === ui.role ? 'aria-current="page"' : ''}>${r}<small>${SUPPORT[r]}</small></button>`).join('');
+  $('#app').innerHTML = surTel() ? bandeau() + (tel().etape !== 'ouvert' || bloque() ? vueOuverture() : ui.role === 'Animalier' ? vueAnimalier() : vueGerantTel()) : bandeau() + `<nav class="tabs" aria-label="${ui.role}">${ONGLETS[ui.role].map(o => `<button data-act="tab" data-a="${o}" ${o === onglet() ? 'aria-current="page"' : ''}>${o}</button>`).join('')}</nav>` + VUES[ui.role + '/' + onglet()]();
   if (meme && $('#corps')) $('#corps').scrollTop = haut;
   if (foc && document.activeElement === document.body) { try { $(foc)?.focus({ preventScroll: true }); } catch { /* sélecteur sans cible */ } }
   tracer();
@@ -255,6 +286,22 @@ const cible = k => k.startsWith('inc.') ? [ui.inc, k.slice(4)] : [S.brouillon, k
 const borne = v => Math.max(0, Math.min(99999, Math.round(v) || 0));
 const A = {
   role(a) { ui.role = a; ui.envoye = null; rendre(); scrollTo(0, 0); }, tab(a) { ui.tab[ui.role] = a; ui.envoye = null; if (S.brouillon) S.brouillon.ouvert = false; rendre(); },
+  lancer() { const t = tel(); t.etape = 'charge'; rendre(); setTimeout(() => { if (t.etape === 'charge') { t.etape = 'profil'; rendre(); } }, 1100); },
+  profil(a) { Object.assign(tel(), { etape: 'code', compte: a, saisie: '' }); rendre(); },
+  profils() { tel().etape = 'profil'; rendre(); },
+  efface() { const t = tel(); t.saisie = t.saisie.slice(0, -1); rendre(); },
+  chiffre(a) {
+    const t = tel(); if (ui.essais[t.compte] >= 5 || t.saisie.length >= 4) return;
+    t.saisie += a; if (t.saisie.length < 4) return rendre();
+    const u = S.utilisateurs.find(x => x.id === t.compte), bon = t.saisie === CODE; t.saisie = '';
+    if (!bon) { if ((ui.essais[t.compte] = (ui.essais[t.compte] || 0) + 1) === 5) { audit(u.role, `Accès bloqué après 5 codes incorrects : ${u.nom}`); garder(); } return rendre(); }
+    delete ui.essais[u.id]; ui.tel[ui.role] = ferme(); ui.role = u.role; if (u.role === 'Gérant') ui.support = 'tel';
+    tel().etape = 'ouvert'; audit(u.role, `Connexion sur le téléphone${u.role === 'Gérant' || S.net ? '' : ', sans réseau'} : ${u.nom}`); maj();
+  },
+  debloque() { delete ui.essais[tel().compte]; rendre(); },
+  passer() { tel().etape = 'ouvert'; rendre(); },
+  quitter() { if (S.brouillon) S.brouillon.ouvert = false; ui.envoye = null; ui.tel[ui.role] = ferme(); maj(); },
+  support(a) { ui.support = a; rendre(); },
   reseau() { S.net = !S.net; if (S.net) synchroniser(); maj(); },
   jour() {
     S.brouillon = null; ui.envoye = null;
@@ -381,7 +428,7 @@ async function exporter(nom, fabrique) { if (!telechargement) return sauver(); t
 const pdf = inst => { if (!inst || partageOuvert()) return exporter(inst ? 'synthese-institution.pdf' : 'rapport-exploitation.pdf', () => pdfDoc(inst)); };
 Object.assign(window, { pdfDoc, pdfSanitaire, pdfJour: () => pdfJour(S.reports.at(-1)) });
 const F = {
-  reset() { S = seed(); ui.inc = ui.envoye = null; dire('Exemple de départ rétabli.'); },
+  reset() { S = seed(); ui.essais = {}; ui.tel = { Animalier: ferme(), Gérant: ferme() }; ui.inc = ui.envoye = null; dire('Exemple de départ rétabli.'); },
   valider(f, a) {
     const r = S.reports.find(x => x.id === a);
     if (r.statut !== 'valide') {
@@ -431,6 +478,7 @@ const F = {
   }
 };
 document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t && !t.disabled) A[t.dataset.act]?.(t.dataset.a || ''); });
+document.addEventListener('keydown', e => { if (!surTel() || tel().etape !== 'code' || dlg.open || e.ctrlKey || e.metaKey || e.altKey) return; if (/^\d$/.test(e.key)) A.chiffre(e.key); else if (e.key === 'Backspace') A.efface(); });
 document.addEventListener('submit', e => { e.preventDefault(); const f = e.target; if (F[f.dataset.form](Object.fromEntries(new FormData(f, e.submitter)), f.dataset.a) === false) return; if (dlg.open) dlg.close(); document.body.append(bulle); maj(); });
 document.addEventListener('input', e => { const t = e.target.dataset; if (t.txt) S.brouillon[t.txt] = e.target.value; else if (t.inc) ui.inc[t.inc] = e.target.value; else return; garder(); });
 document.addEventListener('change', async e => {

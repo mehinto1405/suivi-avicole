@@ -44,3 +44,17 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(540px,calc(100vw - 32p
 @media(max-width:600px){.pan{padding:16px}.ecran{height:660px}table{font-size:14px}.kpis{grid-template-columns:1fr 1fr;padding:18px}.kpis b{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .kpis b.nr{font-size:20px;padding-block:8px 5px}summary{cursor:pointer;min-height:44px;padding-block:10px;font-weight:500}.formules{margin:-8px 0 20px;font-size:15px}.lig .act{flex-basis:100%}
+/* support et ouverture de l'application */
+.roles button small{display:block;font-size:13px;font-weight:400;line-height:1.2;color:inherit}
+.support{margin:0 0 16px}.support .choix{margin:0}
+.sync{display:flex;align-items:center;justify-content:space-between;gap:8px}.sync button{background:none;border-color:currentColor;font-size:14px;padding:4px 12px;flex:none}
+.ecran.fond{background:#17452b;color:#fff}.logo{display:block;border-radius:22%}
+.bureau{flex:1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:48px 20px 72px}.bureau .grand{display:block;font-size:64px;line-height:1.1;font-weight:500}
+.appli{display:grid;justify-items:center;gap:8px;background:none;border:0;color:#fff;border-radius:20px;padding:12px}.appli .logo{width:84px;height:84px}
+.charge{flex:1;display:grid;place-content:center;justify-items:center;gap:12px}.charge .logo{width:132px;height:132px}.charge b{font-size:26px;font-weight:600}
+.profil,.ligne{display:flex;width:100%;align-items:center;gap:14px;text-align:start;margin-bottom:12px;padding:14px}.profil{min-height:76px;border-radius:14px}.profil b,.ligne b,.profil small,.ligne small{display:block}.profil i{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--jaune);color:#1d1600;font-style:normal;font-size:20px;font-weight:600}
+.ligne{justify-content:space-between;margin-bottom:8px;padding:10px 12px}.ligne .et{flex:none}
+.code{display:flex;flex-direction:column}.code .recu{margin:16px 0 4px}.points{display:flex;gap:18px;justify-content:center;margin:10px 0 18px}.points i{width:18px;height:18px;border-radius:50%;border:2px solid var(--doux)}.points i.ok{background:var(--vert);border-color:var(--vert)}.code>.p,.erreur{text-align:center}.erreur{color:var(--rouge);font-weight:500}
+.pave{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:auto}.pave button{min-height:64px;font-size:24px;padding:0;display:grid;place-items:center}
+.parcours{list-style:none;padding:0;margin:20px 0;counter-reset:e}.parcours li{counter-increment:e;position:relative;padding:12px 16px 12px 60px;border-radius:14px}.parcours li::before{content:counter(e);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--trait);font-weight:500}.parcours li[aria-current]{background:var(--jfond)}.parcours li[aria-current]::before{background:var(--jaune);border-color:var(--jaune);color:#1d1600}.parcours li.fait::before{background:var(--plein);border-color:var(--plein);color:#fff}.parcours p{margin:0}
+.ecran .titre{margin-bottom:14px}.ecran .titre h2{font-size:24px}.ecran .corps .pan{padding:14px}
