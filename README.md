@@ -8,9 +8,10 @@ Chaque modification envoyée sur la branche `main` met la page à jour automatiq
 
 | Fichier | Rôle |
 | --- | --- |
-| `engine.js` | Règles métier : indicateurs, alertes, délai d'attente, marge |
-| `data.js` | Données d'exemple |
+| `engine.js` | Règles métier : indicateurs, alertes à quatre niveaux, délai d'attente, marge |
+| `data.js` | Données d'exemple et reprise des anciennes sauvegardes |
 | `app.js` | Écrans et actions des cinq rôles |
 | `charts.js` | Courbes |
 | `app.css` | Présentation |
 | `jspdf.umd.min.js` | Bibliothèque jsPDF 2.5.1, pour les rapports PDF |
+| `tests/` | Tests des règles métier : `node --test` |

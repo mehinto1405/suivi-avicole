@@ -12,6 +12,35 @@
     s.partage.donnees.finance ??= false; // donnée nouvelle : jamais partagée sans accord
     return s;
   }
+  // Complète une sauvegarde ou l'exemple avec les champs du cahier des charges consolidé.
+  // Un seul chemin pour les deux : les essais déjà faits dans un navigateur restent lisibles.
+  function completer(s) {
+    if (s.v >= 2) return s;
+    s.exploitation = { code: 'EXP-001', nom: 'Exploitation pilote' };
+    s.batiments = {};
+    s.lots.forEach((l, i) => {
+      l.mortsAvant ??= i > 1 ? 0 : Math.round((l.effectifInitial - l.effectifDebut) * .7);
+      l.arrivee ??= Math.round(-(l.ageSem - 17) * 7); l.fournisseur ??= 'À renseigner'; l.statut ??= 'actif';
+      s.batiments[l.bat] ??= { capacite: Math.ceil(l.effectifInitial * 1.2 / 100) * 100, type: 'Au sol, litière', ventilation: 'Naturelle', eau: 'Forage' };
+    });
+    s.reports.forEach(r => {
+      r.declasses ??= Math.round(r.oeufs * .006); r.sorties ??= { vendues: 0, reformees: r.retires, transferees: 0 }; r.version ??= 1; r.temp ??= null; r.hygro ??= null; r.eauL ??= null; r.litiere ??= 'Sèche';
+      r.gravite ??= r.symptomes.length > 1 ? 'Grave' : r.symptomes.length ? 'Légère' : ''; r.recuJour ??= null;
+      r.corrections = r.corrections.map(c => c.champs ? c : { qui: c.qui, d: r.d, heure: '', motif: c.motif, champs: [['Valeurs', c.avant, 'corrigées']] });
+    });
+    const niv = { 'Très urgent': 'Critique', 'Pas pressé': 'Vigilance' };
+    s.incidents.forEach(i => { i.urgence = niv[i.urgence] || i.urgence; i.responsable ??= 'Gérant'; });
+    s.consignes.forEach(c => { c.lu ??= c.fait || null; c.dose ??= ''; c.voie ??= ''; });
+    s.stocks.forEach(k => { k.mouvements ??= []; k.peremption ??= { s1: 45, s2: 21, s3: 300 }[k.id] ?? null; });
+    if (!s.stocks.some(k => k.nom === 'Vitamines')) s.stocks.push({ id: 's4', nom: 'Vitamines', unite: 'sachets', qte: 12, seuil: 5, mouvements: [], peremption: 120 });
+    s.operations.forEach(o => { o.resp ??= o.type === 'Visite' ? 'Vétérinaire' : 'Animalier'; o.preuve ??= ''; });
+    s.seuilsLot ??= Object.fromEntries(s.lots.map(l => [l.id, { ...s.seuils }]));
+    s.histoSeuils ??= []; s.suivi ??= {};
+    s.partage.finalite ??= 'Suivi du prêt en cours'; s.partage.fin ??= 90;
+    s.appareils ??= [{ id: 'p1', nom: 'Téléphone de l’animalier', role: 'Animalier', actif: true }, { id: 'p2', nom: 'Téléphone du gérant', role: 'Gérant', actif: true }];
+    s.v = 2;
+    return s;
+  }
   function seed() {
     let x = 20261; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
     const E = typeof module !== 'undefined' ? require('./engine.js') : root.Engine;
@@ -30,7 +59,7 @@
       const retard = rnd() < .06, min = 5 + Math.floor(rnd() * 50);
       reports.push({ id: l.id + d, lot: l.id, d, morts, cause: morts > 1 ? 'Maladie' : morts ? 'Inconnue' : '', retires, oeufs, casses: Math.round(oeufs * (.008 + rnd() * .012)), aliment: Math.round(n * g / 1000 * 2) / 2, eau, symptomes: sympt, ambiance: 'Normale', interventions: d % 7 === 0 ? ['Nettoyage'] : [], note: l.id === 'B' && d === -1 ? 'Les poules du fond sont regroupées et mangent peu.' : '', photos: [], saisiJour: retard ? d + 1 : d, saisiA: retard ? '07:' + String(min).padStart(2, '0') : '17:' + String(min).padStart(2, '0'), recuJour: retard ? d + 1 : d, recuA: retard ? '07:' + String(min).padStart(2, '0') : '17:' + String(Math.min(59, min + 3)).padStart(2, '0'), auteur: 'Animalier', statut: d === -1 ? 'recu' : 'valide', commentaire: '', corrections: [], duree: 0 });
     }
-    return seedFinance({
+    return completer(seedFinance({
       v: 1, net: true, lots, reports, attenteEnvoi: [], brouillon: null, sms: [],
       incidents: [{ id: 'i1', lot: 'B', d: -1, heure: '17:20', type: 'Maladie', urgence: 'Urgent', texte: 'Toux chez une dizaine de poules au fond du bâtiment. Elles boivent moins.', photos: [], statut: 'ouvert', via: 'Application', fil: [] }],
       consignes: [
@@ -56,7 +85,7 @@
       ],
       partage: { actif: true, jours: 30, donnees: { effectif: true, ponte: true, mortalite: true, regularite: true, evenements: true } },
       audit: [{ d: -20, heure: '09:12', qui: 'Promoteur', quoi: 'Partage activé avec l’institution : 30 jours visibles' }]
-    });
+    }));
   }
-  if (typeof module !== 'undefined') module.exports = Object.assign(seed, { seedFinance }); else Object.assign(root, { seed, seedFinance });
+  if (typeof module !== 'undefined') module.exports = Object.assign(seed, { seedFinance, completer }); else Object.assign(root, { seed, seedFinance, completer });
 })(this);

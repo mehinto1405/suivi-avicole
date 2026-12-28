@@ -43,3 +43,4 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(540px,calc(100vw - 32p
 @media(max-width:900px){.terrain,.duo,.large{grid-template-columns:minmax(0,1fr)}.tel{width:100%;max-width:390px;margin:auto}}
 @media(max-width:600px){.pan{padding:16px}.ecran{height:660px}table{font-size:14px}.kpis{grid-template-columns:1fr 1fr;padding:18px}.kpis b{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.kpis b.nr{font-size:20px;padding-block:8px 5px}summary{cursor:pointer;min-height:44px;padding-block:10px;font-weight:500}.formules{margin:-8px 0 20px;font-size:15px}.lig .act{flex-basis:100%}
