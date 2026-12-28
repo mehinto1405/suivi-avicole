@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Prototype suivi avicole</title>
+<meta name="description" content="Prototype de suivi à distance d'une exploitation de poules pondeuses. Données fictives.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="app.css" rel="stylesheet"></head><body>
+<header><div class="wrap haut"><h1>Suivi avicole</h1>
+<div class="demo"><button id="reseau" data-act="reseau" role="switch"></button><button data-act="jour">Jour suivant</button><button data-act="reset">Réinitialiser</button></div></div>
+<nav class="wrap roles" id="roles" aria-label="Rôle"></nav></header>
+<main id="app" class="wrap"><p>Chargement de l'exploitation d'exemple…</p></main>
+<footer class="wrap">Prototype : exploitation, chiffres et comptes fictifs. Ce que vous saisissez reste dans ce navigateur. Les seuils doivent être validés par le vétérinaire avant tout usage réel.</footer>
+<dialog id="dlg"></dialog><div id="toast" role="status" aria-live="polite"></div>
+<script src="engine.js"></script><script src="data.js"></script><script src="charts.js"></script><script src="app.js"></script>
+</body></html>
